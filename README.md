@@ -55,7 +55,7 @@ that the results were right. [`DESIGN.md`](DESIGN.md) documents all five, and wh
 **A single header** (no clone, no submodule, no build system):
 
 ```bash
-curl -O https://raw.githubusercontent.com/FdyCN/claude-tiny-engine/main/single_include/tiny_simd.hpp
+curl -O https://raw.githubusercontent.com/FdyCN/Feather_SIMD/main/single_include/tiny_simd.hpp
 ```
 
 ```cpp

@@ -50,7 +50,7 @@
 **一个头文件**（不用 clone、不用 submodule、不用构建系统）：
 
 ```bash
-curl -O https://raw.githubusercontent.com/FdyCN/claude-tiny-engine/main/single_include/tiny_simd.hpp
+curl -O https://raw.githubusercontent.com/FdyCN/Feather_SIMD/main/single_include/tiny_simd.hpp
 ```
 
 ```cpp
