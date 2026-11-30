@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main", "refactor/v2" ]
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / ${{ matrix.cxx }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 免费 arm64 runner 对公开仓库开放，这里正好覆盖作者本机（Apple Silicon）之外的一切
+          - { os: ubuntu-24.04,     cxx: g++ }
+          - { os: ubuntu-24.04,     cxx: clang++ }
+          - { os: ubuntu-24.04-arm, cxx: g++ }
+          - { os: ubuntu-24.04-arm, cxx: clang++ }
+          - { os: macos-latest,     cxx: clang++ }
+          - { os: windows-latest,   cxx: cl }
+    steps:
+      - uses: actions/checkout@v4
+        # 不再需要 submodules: 测试骨架是自带的
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      # ctest 里包含：对拍测试（原生后端）、对拍测试（强制通用回退）、
+      # benchmark、示例、单头文件独立编译
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure
+
+      - name: Show benchmark
+        run: ctest --test-dir build --build-config Release -R "^bench$" -V
