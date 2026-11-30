@@ -7,31 +7,40 @@ on:
 
 jobs:
   build:
-    name: ${{ matrix.os }} / ${{ matrix.cxx }}
+    name: ${{ matrix.os }} · ${{ matrix.cxx }} · ${{ matrix.expect }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # 免费 arm64 runner 对公开仓库开放，这里正好覆盖作者本机（Apple Silicon）之外的一切
-          - { os: ubuntu-24.04,     cxx: g++ }
-          - { os: ubuntu-24.04,     cxx: clang++ }
-          - { os: ubuntu-24.04-arm, cxx: g++ }
-          - { os: ubuntu-24.04-arm, cxx: clang++ }
-          - { os: macos-latest,     cxx: clang++ }
-          - { os: windows-latest,   cxx: cl }
+          # arm64 runner 对公开仓库免费，这里正好覆盖作者本机之外的一切。
+          #
+          # 注意 x86 那几行的 flag：不加 -mavx2 的话 __AVX2__ 不会被定义，
+          # AVX2 后端就等于完全没被测到——v1 的 CI 就有这个问题。
+          - { os: ubuntu-24.04,     cxx: g++,     flags: "",                expect: FALLBACK }
+          - { os: ubuntu-24.04,     cxx: g++,     flags: "-mavx2 -mfma",    expect: AVX2 }
+          - { os: ubuntu-24.04,     cxx: clang++, flags: "-mavx2 -mfma",    expect: AVX2 }
+          - { os: ubuntu-24.04-arm, cxx: g++,     flags: "",                expect: NEON }
+          - { os: ubuntu-24.04-arm, cxx: clang++, flags: "",                expect: NEON }
+          - { os: macos-latest,     cxx: clang++, flags: "",                expect: NEON }
+          - { os: windows-latest,   cxx: cl,      flags: "",                expect: FALLBACK }
+          - { os: windows-latest,   cxx: cl,      flags: "/arch:AVX2",      expect: AVX2 }
     steps:
       - uses: actions/checkout@v4
-        # 不再需要 submodules: 测试骨架是自带的
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+        run: >
+          cmake -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
+          -DTINY_SIMD_EXPECT_BACKEND=${{ matrix.expect }}
 
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      # ctest 里包含：对拍测试（原生后端）、对拍测试（强制通用回退）、
-      # benchmark、示例、单头文件独立编译
+      # 包含：对拍（原生后端）、对拍（强制通用回退）、benchmark、
+      # 示例、单头文件独立编译、后端生效断言
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
 

@@ -25,6 +25,9 @@ option(TINY_SIMD_BUILD_TESTS    "构建对拍测试" ON)
 option(TINY_SIMD_BUILD_BENCH    "构建基准程序" ON)
 option(TINY_SIMD_BUILD_EXAMPLES "构建示例"     ON)
 
+# CI 用：声明这个构建"应该"启用哪个后端，由 backend_probe 在编译期核对
+set(TINY_SIMD_EXPECT_BACKEND "" CACHE STRING "NEON / AVX2 / FALLBACK（留空则不检查）")
+
 if(TINY_SIMD_BUILD_TESTS)
     enable_testing()
 
@@ -32,6 +35,15 @@ if(TINY_SIMD_BUILD_TESTS)
     add_executable(diff_test test/diff_test.cpp)
     target_link_libraries(diff_test PRIVATE tiny_simd)
     add_test(NAME diff_test COMMAND diff_test)
+
+    # 编译期确认后端真的生效（见 test/backend_probe.cpp）
+    add_executable(backend_probe test/backend_probe.cpp)
+    target_link_libraries(backend_probe PRIVATE tiny_simd)
+    if(TINY_SIMD_EXPECT_BACKEND)
+        target_compile_definitions(backend_probe PRIVATE
+            EXPECT_${TINY_SIMD_EXPECT_BACKEND})
+    endif()
+    add_test(NAME backend_probe COMMAND backend_probe)
 
     add_executable(diff_test_fallback test/diff_test.cpp)
     target_link_libraries(diff_test_fallback PRIVATE tiny_simd)
