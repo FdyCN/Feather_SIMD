@@ -44,8 +44,12 @@
 #  define TINY_SIMD_NEON 1
 #endif
 
-#if defined(__x86_64__) && (defined(__AVX2__) || defined(_M_AVX2)) \
-    && !defined(TINY_SIMD_NO_AVX2)
+// x86 的"是不是 64 位"没有统一宏：GCC/Clang 用 __x86_64__，
+// MSVC 用 _M_X64 / _M_AMD64，而且 MSVC 从不定义 __x86_64__。
+// 这个坑是 CI 加 /arch:AVX2 之后、靠 backend_probe 的编译期断言抓出来的：
+// 在那之前 AVX2 后端在 MSVC 上从来没被启用过，CI 却是绿的。
+#if (defined(__x86_64__) || defined(_M_X64) || defined(_M_AMD64)) \
+    && (defined(__AVX2__) || defined(_M_AVX2)) && !defined(TINY_SIMD_NO_AVX2)
 #  define TINY_SIMD_AVX2 1
 #endif
 
